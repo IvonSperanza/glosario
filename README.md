@@ -1,4 +1,4 @@
-﻿# SoporteKB
+# SoporteKB
 
 Aplicación web interna para soporte de Nivel 3 (ERP ↔ E-commerce): ingesta de reuniones técnicas, extracción de conocimiento con IA, búsqueda híbrida (pgvector + keywords) y glosario/wiki editable.
 

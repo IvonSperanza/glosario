@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UploadCloud, FileVideo, X, Loader2, CheckCircle2, AlertCircle, Tag, ArrowRight } from 'lucide-react';
 import { cn } from '../lib/utils';

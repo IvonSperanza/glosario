@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Send, Loader2, BookMarked, Clock, AlertCircle, Sparkles, Copy, Check, Trash2 } from 'lucide-react';
 import { api, type ChatSource } from '../lib/api';

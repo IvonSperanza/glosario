@@ -1,4 +1,4 @@
-﻿import { query } from '../db/pool.js';
+import { query } from '../db/pool.js';
 import { embedTexts, formatTimestamp } from './ai.js';
 import type { ChatSource } from '../types/index.js';
 

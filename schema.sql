@@ -1,8 +1,17 @@
-﻿-- SoporteKB - PostgreSQL schema
+-- SoporteKB - PostgreSQL schema
 -- Requires PostgreSQL 14+ and the pgvector extension.
 -- Run: psql "$DATABASE_URL" -f schema.sql
 
-CREATE EXTENSION IF NOT EXISTS vector;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN
+    CREATE EXTENSION IF NOT EXISTS vector;
+    RAISE NOTICE 'pgvector extension habilitada';
+  ELSE
+    RAISE NOTICE 'pgvector no disponible: se usa embedding float4[] + cosine_similarity portable';
+  END IF;
+END
+$$;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- ============ MEETINGS ============
@@ -130,7 +139,7 @@ BEGIN
 END;
 $fn$ LANGUAGE plpgsql IMMUTABLE;
 
--- Nota: si se usa pgvector, se puede migrar embedding a vector(1536) y crear índices HNSW/IVFFlat.
+-- Nota: si se usa pgvector, se puede migrar embedding a vector(1536) y crear ÃƒÂ­ndices HNSW/IVFFlat.
 
 -- Full-text search over chunk content for hybrid retrieval
 ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS search_text TSVECTOR
@@ -157,4 +166,6 @@ CREATE TRIGGER trg_procedures_updated_at BEFORE UPDATE ON procedures
 DROP TRIGGER IF EXISTS trg_glossary_updated_at ON glossary_terms;
 CREATE TRIGGER trg_glossary_updated_at BEFORE UPDATE ON glossary_terms
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+
 

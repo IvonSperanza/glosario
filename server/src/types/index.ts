@@ -1,4 +1,4 @@
-﻿export type MeetingStatus = 'pending' | 'processing' | 'completed' | 'error';
+export type MeetingStatus = 'pending' | 'processing' | 'completed' | 'error';
 
 export interface TranscriptSegment {
   start: number; // seconds

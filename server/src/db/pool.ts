@@ -1,4 +1,4 @@
-﻿import pg from 'pg';
+import pg from 'pg';
 import { env } from '../lib/env.js';
 
 const { Pool } = pg;

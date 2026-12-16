@@ -1,4 +1,4 @@
-﻿import fs from 'fs/promises';
+import fs from 'fs/promises';
 import path from 'path';
 import { env } from '../lib/env.js';
 import type { MeetingExtraction, TranscriptSegment } from '../types/index.js';

@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { hybridSearch, buildContext } from '../services/search.js';
 import { answerWithContext } from '../services/ai.js';
 

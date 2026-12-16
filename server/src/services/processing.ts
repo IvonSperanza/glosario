@@ -1,4 +1,4 @@
-﻿import fs from 'fs/promises';
+import fs from 'fs/promises';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { query, withTransaction } from '../db/pool.js';

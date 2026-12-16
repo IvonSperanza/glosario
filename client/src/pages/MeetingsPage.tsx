@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RefreshCw, Trash2, Loader2, ChevronDown, ChevronUp, Clock, FileText, AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 import { api, type Meeting, type Procedure, type GlossaryTerm } from '../lib/api';
 import { cn, formatDate, formatDateTime, formatTimestamp, statusLabel, statusTone } from '../lib/utils';

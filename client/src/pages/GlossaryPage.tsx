@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Search, Pencil, Trash2, X, Save, Plus, Loader2, BookText, Wrench, Clock, Copy, Check } from 'lucide-react';
 import { api, type Procedure, type GlossaryTerm } from '../lib/api';
 import { cn, formatDate, formatTimestamp } from '../lib/utils';

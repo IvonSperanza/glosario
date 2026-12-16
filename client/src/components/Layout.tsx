@@ -1,4 +1,4 @@
-﻿import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, MessageSquareText, Upload, Video, Moon, Sun, Database } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { cn } from '../lib/utils';
