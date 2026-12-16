@@ -1,13 +1,15 @@
 import { Router } from 'express';
 import { query } from '../db/pool.js';
+import { getKnownModules, getKnownTags } from '../services/meta.js';
 
 const router = Router();
 
-// GET /api/glossary?search=&module=
+// GET /api/glossary?search=&module=&tag=
 router.get('/', async (req, res) => {
   try {
     const search = String(req.query.search || '').trim();
     const moduleFilter = String(req.query.module || '').trim();
+    const tag = String(req.query.tag || '').trim();
 
     const conditions: string[] = [];
     const params: unknown[] = [];
@@ -22,7 +24,13 @@ router.get('/', async (req, res) => {
     }
     if (moduleFilter) {
       params.push(moduleFilter);
-      conditions.push(`g.module = $${params.length}`);
+      const idx = params.length;
+      conditions.push(`(g.module = $${idx} OR $${idx} = ANY(COALESCE(m.modules, '{}'::text[])))`);
+    }
+    if (tag) {
+      params.push(tag);
+      const idx = params.length;
+      conditions.push(`($${idx} = ANY(COALESCE(g.tags, '{}'::text[])) OR $${idx} = ANY(COALESCE(m.tags, '{}'::text[])))`);
     }
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await query(
@@ -44,12 +52,18 @@ router.get('/', async (req, res) => {
 // GET /api/glossary/meta/modules
 router.get('/meta/modules', async (_req, res) => {
   try {
-    const result = await query(
-      `SELECT DISTINCT module FROM glossary_terms WHERE module IS NOT NULL AND module <> '' ORDER BY module ASC`,
-    );
-    res.json({ modules: result.rows.map((r) => r.module) });
+    res.json({ modules: await getKnownModules() });
   } catch (err) {
     res.status(500).json({ error: 'Error al obtener módulos.' });
+  }
+});
+
+// GET /api/glossary/meta/tags
+router.get('/meta/tags', async (_req, res) => {
+  try {
+    res.json({ tags: await getKnownTags() });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al obtener etiquetas.' });
   }
 });
 
@@ -79,13 +93,13 @@ router.put('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     const { term, definition, module, tags } = req.body || {};
-    const cleanTags = Array.isArray(tags) ? tags.map((t: unknown) => String(t).trim()).filter(Boolean) : [];
+    const cleanTags = Array.isArray(tags) ? tags.map((t: unknown) => String(t).trim()).filter(Boolean) : null;
     const result = await query(
       `UPDATE glossary_terms
        SET term = COALESCE($2, term),
            definition = COALESCE($3, definition),
            module = $4,
-           tags = $5,
+           tags = COALESCE($5, tags),
            updated_at = NOW()
        WHERE id = $1
        RETURNING *`,

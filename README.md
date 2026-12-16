@@ -1,6 +1,8 @@
-# SoporteKB
+# PistasL3
 
-Aplicación web interna para soporte de Nivel 3 (ERP ↔ E-commerce): ingesta de reuniones técnicas, extracción de conocimiento con IA, búsqueda híbrida (pgvector + keywords) y glosario/wiki editable.
+_Memoria técnica de reuniones._
+
+Aplicación web interna para soporte de Nivel 3: ingesta de reuniones técnicas, extracción de conocimiento con IA, búsqueda híbrida (pgvector + keywords) y glosario/wiki editable.
 
 ## Stack
 
@@ -88,12 +90,13 @@ bun run dev
 
 ## Funcionalidades
 
-- **/upload**: subida de video/audio, transcripción con timestamps, extracción de procedimientos y glosario, embeddings `vector(1536)`
+- **/upload**: subida de video/audio con módulos y etiquetas como chips dinámicos (sugerencias solo desde valores guardados), transcripción con timestamps, extracción de procedimientos y glosario, embeddings de 1536 dimensiones
 - **/chat**: consulta en lenguaje natural con respuesta basada solo en contexto recuperado (Diagnóstico, Pasos, Datos/Queries/Payloads, Fuentes con reunión y minuto)
-- **/glossary**: procedimientos/runbooks y glosario con búsqueda/filtros y edición manual
+- **/glossary**: procedimientos/runbooks y glosario con búsqueda y filtros por módulo/etiqueta (incluidos los de la reunión) y edición manual
 - **/meetings**: historial, estado de procesamiento, resumen y transcripción completa
 
 ## Notas
 
 - `ffmpeg` es opcional pero recomendado para extraer audio de videos antes de transcribir.
+- Si `pgvector` no está disponible, `schema.sql` usa `float4[]` con similitud coseno portable (sin cambiar endpoints ni rutas).
 - Si la base no contiene evidencia para una consulta, el asistente lo indica explícitamente (sin inventar pasos).

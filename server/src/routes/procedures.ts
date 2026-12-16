@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { query } from '../db/pool.js';
+import { getKnownModules, getKnownTags } from '../services/meta.js';
 
 const router = Router();
 
@@ -25,11 +26,13 @@ router.get('/', async (req, res) => {
     }
     if (moduleFilter) {
       params.push(moduleFilter);
-      conditions.push(`p.module = $${params.length}`);
+      const idx = params.length;
+      conditions.push(`(p.module = $${idx} OR $${idx} = ANY(COALESCE(m.modules, '{}'::text[])))`);
     }
     if (tag) {
       params.push(tag);
-      conditions.push(`$${params.length} = ANY(p.tags)`);
+      const idx = params.length;
+      conditions.push(`($${idx} = ANY(COALESCE(p.tags, '{}'::text[])) OR $${idx} = ANY(COALESCE(m.tags, '{}'::text[])))`);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -52,12 +55,18 @@ router.get('/', async (req, res) => {
 // GET /api/procedures/meta/modules
 router.get('/meta/modules', async (_req, res) => {
   try {
-    const result = await query(
-      `SELECT DISTINCT module FROM procedures WHERE module IS NOT NULL AND module <> '' ORDER BY module ASC`,
-    );
-    res.json({ modules: result.rows.map((r) => r.module) });
+    res.json({ modules: await getKnownModules() });
   } catch (err) {
     res.status(500).json({ error: 'Error al obtener módulos.' });
+  }
+});
+
+// GET /api/procedures/meta/tags
+router.get('/meta/tags', async (_req, res) => {
+  try {
+    res.json({ tags: await getKnownTags() });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al obtener etiquetas.' });
   }
 });
 

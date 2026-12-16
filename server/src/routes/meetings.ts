@@ -6,6 +6,7 @@ import fsPromises from 'fs/promises';
 import { query } from '../db/pool.js';
 import { env } from '../lib/env.js';
 import { startProcessingInBackground } from '../services/processing.js';
+import { getKnownModules, getKnownTags } from '../services/meta.js';
 
 const router = Router();
 
@@ -36,7 +37,7 @@ const upload = multer({
   },
 });
 
-function parseTags(input: unknown): string[] {
+function parseList(input: unknown): string[] {
   if (Array.isArray(input)) return input.map((t) => String(t).trim()).filter(Boolean);
   if (typeof input === 'string') {
     const s = input.trim();
@@ -50,7 +51,7 @@ function parseTags(input: unknown): string[] {
   return [];
 }
 
-// POST /api/meetings  (multipart form: file, title, meeting_date, tags)
+// POST /api/meetings  (multipart form: file, title, meeting_date, modules, tags)
 router.post('/', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
@@ -59,13 +60,14 @@ router.post('/', upload.single('file'), async (req, res) => {
     }
     const title = String(req.body.title || '').trim() || path.parse(req.file.originalname).name;
     const meetingDate = req.body.meeting_date ? String(req.body.meeting_date) : null;
-    const tags = parseTags(req.body.tags);
+    const modules = parseList(req.body.modules);
+    const tags = parseList(req.body.tags);
 
     const result = await query(
-      `INSERT INTO meetings (title, meeting_date, tags, original_filename, file_path, mime_type, status)
-       VALUES ($1,$2,$3,$4,$5,$6,'pending')
+      `INSERT INTO meetings (title, meeting_date, modules, tags, original_filename, file_path, mime_type, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'pending')
        RETURNING *`,
-      [title, meetingDate || null, tags, req.file.originalname, req.file.path, req.file.mimetype],
+      [title, meetingDate || null, modules, tags, req.file.originalname, req.file.path, req.file.mimetype],
     );
     const meeting = result.rows[0];
     startProcessingInBackground(meeting.id);
@@ -90,6 +92,18 @@ router.get('/', async (_req, res) => {
   } catch (err) {
     console.error('[GET /meetings]', err);
     res.status(500).json({ error: 'Error al listar reuniones.' });
+  }
+});
+
+// GET /api/meetings/meta
+// Módulos y etiquetas disponibles en la base (para sugerencias y filtros).
+router.get('/meta', async (_req, res) => {
+  try {
+    const [modules, tags] = await Promise.all([getKnownModules(), getKnownTags()]);
+    res.json({ modules, tags });
+  } catch (err) {
+    console.error('[GET /meetings/meta]', err);
+    res.status(500).json({ error: 'Error al obtener módulos y etiquetas.' });
   }
 });
 

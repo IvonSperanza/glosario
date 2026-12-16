@@ -9,7 +9,9 @@ export function GlossaryPage() {
   const [tab, setTab] = useState<Tab>('procedures');
   const [search, setSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
   const [modules, setModules] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
 
   const [procedures, setProcedures] = useState<Procedure[]>([]);
   const [terms, setTerms] = useState<GlossaryTerm[]>([]);
@@ -20,11 +22,11 @@ export function GlossaryPage() {
   const [editingTerm, setEditingTerm] = useState<GlossaryTerm | null>(null);
   const [creatingTerm, setCreatingTerm] = useState(false);
 
-  async function loadModules() {
+  async function loadMeta() {
     try {
-      const [p, g] = await Promise.all([api.getProcedureModules(), api.getGlossaryModules()]);
-      const merged = Array.from(new Set([...(p.modules || []), ...(g.modules || [])])).sort();
-      setModules(merged);
+      const res = await api.getMeetingMeta();
+      setModules(res.modules || []);
+      setTags(res.tags || []);
     } catch {
       // ignore
     }
@@ -35,10 +37,10 @@ export function GlossaryPage() {
     setError(null);
     try {
       if (tab === 'procedures') {
-        const res = await api.getProcedures({ search: search || undefined, module: moduleFilter || undefined });
+        const res = await api.getProcedures({ search: search || undefined, module: moduleFilter || undefined, tag: tagFilter || undefined });
         setProcedures(res.procedures);
       } else {
-        const res = await api.getGlossary({ search: search || undefined, module: moduleFilter || undefined });
+        const res = await api.getGlossary({ search: search || undefined, module: moduleFilter || undefined, tag: tagFilter || undefined });
         setTerms(res.terms);
       }
     } catch (err) {
@@ -48,8 +50,8 @@ export function GlossaryPage() {
     }
   }
 
-  useEffect(() => { void loadModules(); }, []);
-  useEffect(() => { void load(); }, [tab, moduleFilter]); // search handled by submit/debounce
+  useEffect(() => { void loadMeta(); }, []);
+  useEffect(() => { void load(); }, [tab, moduleFilter, tagFilter]); // search handled by submit/debounce
 
   // debounce search
   useEffect(() => {
@@ -129,6 +131,12 @@ export function GlossaryPage() {
                 <option key={m} value={m}>{m}</option>
               ))}
             </select>
+            <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} className="input md:w-56">
+              <option value="">Todas las etiquetas</option>
+              {tags.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -165,6 +173,7 @@ export function GlossaryPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold text-slate-900 dark:text-slate-100">{t.term}</h3>
                         {t.module && <span className="badge badge-blue">{t.module}</span>}
+                        {t.tags?.map((tag) => <span key={tag} className="badge">{tag}</span>)}
                       </div>
                       <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">{t.definition}</p>
                       {t.meeting_title && (
@@ -190,7 +199,7 @@ export function GlossaryPage() {
           onSaved={(saved) => {
             setProcedures((prev) => prev.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)));
             setEditingProcedure(null);
-            void loadModules();
+            void loadMeta();
           }}
         />
       )}
@@ -205,7 +214,7 @@ export function GlossaryPage() {
             else setTerms((prev) => prev.map((t) => (t.id === saved.id ? saved : t)));
             setEditingTerm(null);
             setCreatingTerm(false);
-            void loadModules();
+            void loadMeta();
           }}
         />
       )}

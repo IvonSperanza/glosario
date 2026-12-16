@@ -33,6 +33,7 @@ export interface MeetingRow {
   id: number;
   title: string;
   meeting_date: string | null;
+  modules: string[];
   tags: string[];
   original_filename: string | null;
   file_path: string | null;

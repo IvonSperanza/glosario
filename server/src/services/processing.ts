@@ -60,8 +60,12 @@ async function persistExtraction(
   meetingTitle: string,
   extraction: MeetingExtraction,
   segments: TranscriptSegment[],
+  meetingModules: string[] = [],
+  meetingTags: string[] = [],
 ) {
   const transcriptText = transcriptToText(segments);
+  const fallbackModule = meetingModules[0] || null;
+  const withMeetingTags = (tags: string[] = []) => Array.from(new Set([...tags, ...meetingTags]));
 
   await withTransaction(async (client) => {
     await client.query('DELETE FROM document_chunks WHERE meeting_id = $1', [meetingId]);
@@ -78,13 +82,13 @@ async function persistExtraction(
         [
           meetingId,
           p.title,
-          p.module,
+          p.module?.trim() || fallbackModule,
           p.problem,
           JSON.stringify(p.solution_steps || []),
           p.queries_payloads,
           p.start_timestamp_sec,
           p.end_timestamp_sec ?? null,
-          p.tags || [],
+          withMeetingTags(p.tags || []),
         ],
       );
       procedureIds.push(res.rows[0].id);
@@ -93,9 +97,9 @@ async function persistExtraction(
     const glossaryIds: number[] = [];
     for (const g of extraction.glossary_terms) {
       const res = await client.query<{ id: number }>(
-        `INSERT INTO glossary_terms (meeting_id, term, definition, module)
-         VALUES ($1,$2,$3,$4) RETURNING id`,
-        [meetingId, g.term, g.definition, g.module],
+        `INSERT INTO glossary_terms (meeting_id, term, definition, module, tags)
+         VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+        [meetingId, g.term, g.definition, g.module?.trim() || fallbackModule, withMeetingTags()],
       );
       glossaryIds.push(res.rows[0].id);
     }
@@ -127,7 +131,8 @@ async function persistExtraction(
         metadata: {
           meeting_title: meetingTitle,
           title: p.title,
-          module: p.module,
+          module: p.module?.trim() || fallbackModule,
+          tags: withMeetingTags(p.tags || []),
           timestamp_sec: p.start_timestamp_sec,
         },
       });
@@ -139,7 +144,12 @@ async function persistExtraction(
         source_type: 'glossary',
         source_id: glossaryIds[idx],
         content: `Término: ${g.term}\nDefinición: ${g.definition}${g.module ? `\nMódulo: ${g.module}` : ''}`,
-        metadata: { meeting_title: meetingTitle, title: g.term, module: g.module },
+        metadata: {
+          meeting_title: meetingTitle,
+          title: g.term,
+          module: g.module?.trim() || fallbackModule,
+          tags: withMeetingTags(),
+        },
       });
     });
 
@@ -175,8 +185,15 @@ async function persistExtraction(
 }
 
 export async function processMeeting(meetingId: number): Promise<void> {
-  const res = await query<{ id: number; title: string; file_path: string | null; mime_type: string | null }>(
-    'SELECT id, title, file_path, mime_type FROM meetings WHERE id = $1',
+  const res = await query<{
+    id: number;
+    title: string;
+    file_path: string | null;
+    mime_type: string | null;
+    modules: string[];
+    tags: string[];
+  }>(
+    'SELECT id, title, file_path, mime_type, modules, tags FROM meetings WHERE id = $1',
     [meetingId],
   );
   const meeting = res.rows[0];
@@ -195,7 +212,7 @@ export async function processMeeting(meetingId: number): Promise<void> {
     const segments = await transcribeMedia(sourcePath, sourceMime);
     const transcriptText = transcriptToText(segments);
     const extraction = await extractKnowledge(transcriptText, meeting.title);
-    await persistExtraction(meetingId, meeting.title, extraction, segments);
+    await persistExtraction(meetingId, meeting.title, extraction, segments, meeting.modules || [], meeting.tags || []);
     console.log(`[processing] meeting ${meetingId} completed (${segments.length} segments, ${extraction.procedures.length} procedures)`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

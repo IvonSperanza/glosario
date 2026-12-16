@@ -177,7 +177,7 @@ Extrae y devuelve SOLO este JSON:
   "procedures": [
     {
       "title": "Nombre corto del procedimiento/caso",
-      "module": "ERP|E-commerce|API|SQL|Pedidos|Inventario|Facturación|Otro",
+      "module": "Módulo al que pertenece el caso según la reunión (o null si no se menciona)",
       "problem": "Descripción del problema, error o síntoma",
       "solution_steps": ["Paso 1...", "Paso 2..."],
       "queries_payloads": "Queries SQL, payloads JSON, endpoints o comandos mencionados (o null)",
@@ -190,7 +190,7 @@ Extrae y devuelve SOLO este JSON:
     {
       "term": "Término técnico",
       "definition": "Definición según lo explicado en la reunión",
-      "module": "ERP|E-commerce|API|SQL|Otro"
+      "module": "Módulo al que pertenece el término según la reunión (o null si no se menciona)"
     }
   ]
 }
@@ -212,7 +212,7 @@ Reglas estrictas:
 }
 
 async function geminiAnswer(question: string, context: string): Promise<string> {
-  const system = `Eres "SoporteKB", un asistente técnico interno de soporte nivel 3 para integraciones ERP <-> E-commerce.
+  const system = `Eres "PistasL3", un asistente técnico interno de soporte nivel 3 para integraciones ERP <-> E-commerce.
 REGLA CRÍTICA: Responde EXCLUSIVAMENTE usando la información del CONTEXTO proporcionado.
 - No inventes pasos, causas, queries ni configuraciones.
 - Si el contexto no contiene la información necesaria, dilo claramente y sugiere qué dato o reunión haría falta.
@@ -344,7 +344,7 @@ Extrae y devuelve SOLO este JSON:
   "procedures": [
     {
       "title": "Nombre corto del procedimiento/caso",
-      "module": "ERP|E-commerce|API|SQL|Pedidos|Inventario|Facturación|Otro",
+      "module": "Módulo al que pertenece el caso según la reunión (o null si no se menciona)",
       "problem": "Descripción del problema, error o síntoma",
       "solution_steps": ["Paso 1...", "Paso 2..."],
       "queries_payloads": "Queries SQL, payloads JSON, endpoints o comandos mencionados (o null)",
@@ -357,7 +357,7 @@ Extrae y devuelve SOLO este JSON:
     {
       "term": "Término técnico",
       "definition": "Definición según lo explicado en la reunión",
-      "module": "ERP|E-commerce|API|SQL|Otro"
+      "module": "Módulo al que pertenece el término según la reunión (o null si no se menciona)"
     }
   ]
 }
@@ -374,7 +374,7 @@ Reglas estrictas:
 }
 
 async function openaiAnswer(question: string, context: string): Promise<string> {
-  const system = `Eres "SoporteKB", un asistente técnico interno de soporte nivel 3 para integraciones ERP <-> E-commerce.
+  const system = `Eres "PistasL3", un asistente técnico interno de soporte nivel 3 para integraciones ERP <-> E-commerce.
 REGLA CRÍTICA: Responde EXCLUSIVAMENTE usando la información del CONTEXTO proporcionado.
 - No inventes pasos, causas, queries ni configuraciones.
 - Si el contexto no contiene la información necesaria, dilo claramente y sugiere qué dato o reunión haría falta.

@@ -20,7 +20,7 @@ if (!fs.existsSync(env.uploadDir)) {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'soportekb-server', provider: env.aiProvider });
+  res.json({ ok: true, service: 'pistasl3-server', provider: env.aiProvider });
 });
 
 app.use('/api/meetings', meetingsRouter);
@@ -41,7 +41,7 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 });
 
 app.listen(env.port, () => {
-  console.log(`SoporteKB API escuchando en http://localhost:${env.port}`);
+  console.log(`PistasL3 API escuchando en http://localhost:${env.port}`);
   console.log(`Proveedor IA: ${env.aiProvider}`);
   console.log(`Uploads: ${path.resolve(env.uploadDir)}`);
 });

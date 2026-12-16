@@ -21,6 +21,7 @@ export interface Meeting {
   id: number;
   title: string;
   meeting_date: string | null;
+  modules: string[];
   tags: string[];
   notes: string | null;
   original_filename: string | null;
@@ -83,6 +84,7 @@ export interface ChatResponse {
 
 export const api = {
   getMeetings: () => request<{ meetings: Meeting[] }>('/api/meetings'),
+  getMeetingMeta: () => request<{ modules: string[]; tags: string[] }>('/api/meetings/meta'),
   getMeeting: (id: number) => request<{ meeting: Meeting; procedures: Procedure[]; glossary_terms: GlossaryTerm[] }>(`/api/meetings/${id}`),
   uploadMeeting: async (form: FormData) => {
     const res = await fetch(`${API_BASE}/api/meetings`, { method: 'POST', body: form });
@@ -106,10 +108,11 @@ export const api = {
     request<{ procedure: Procedure }>(`/api/procedures/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteProcedure: (id: number) => request<{ ok: boolean }>(`/api/procedures/${id}`, { method: 'DELETE' }),
 
-  getGlossary: (params: { search?: string; module?: string } = {}) => {
+  getGlossary: (params: { search?: string; module?: string; tag?: string } = {}) => {
     const q = new URLSearchParams();
     if (params.search) q.set('search', params.search);
     if (params.module) q.set('module', params.module);
+    if (params.tag) q.set('tag', params.tag);
     const qs = q.toString();
     return request<{ terms: GlossaryTerm[] }>(`/api/glossary${qs ? `?${qs}` : ''}`);
   },

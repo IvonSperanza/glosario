@@ -1,4 +1,4 @@
--- SoporteKB - PostgreSQL schema
+-- PistasL3 - PostgreSQL schema
 -- Requires PostgreSQL 14+ and the pgvector extension.
 -- Run: psql "$DATABASE_URL" -f schema.sql
 
@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS meetings (
   id              BIGSERIAL PRIMARY KEY,
   title           TEXT NOT NULL,
   meeting_date    DATE,
+  modules         TEXT[] NOT NULL DEFAULT '{}',
   tags            TEXT[] NOT NULL DEFAULT '{}',
   notes           TEXT,
   original_filename TEXT,
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS meetings (
 );
 
 -- Idempotent upgrades for existing DBs
+ALTER TABLE meetings ADD COLUMN IF NOT EXISTS modules TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE meetings ADD COLUMN IF NOT EXISTS notes TEXT;
 ALTER TABLE meetings DROP CONSTRAINT IF EXISTS meetings_status_check;
 ALTER TABLE meetings ADD CONSTRAINT meetings_status_check
@@ -42,6 +44,7 @@ ALTER TABLE meetings ADD CONSTRAINT meetings_status_check
 
 CREATE INDEX IF NOT EXISTS idx_meetings_status ON meetings(status);
 CREATE INDEX IF NOT EXISTS idx_meetings_created_at ON meetings(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_meetings_modules ON meetings USING GIN(modules);
 CREATE INDEX IF NOT EXISTS idx_meetings_tags ON meetings USING GIN(tags);
 
 -- ============ PROCEDURES (Runbooks / Casos Resueltos) ============
@@ -103,7 +106,7 @@ CREATE INDEX IF NOT EXISTS idx_glossary_search_text ON glossary_terms USING GIN(
 
 -- ============ DOCUMENT CHUNKS (for semantic search / RAG) ============
 -- embedding dimension 1536 (logical). Stored as float4[] for portability.
--- Gemini text-embedding-004 can be configured with outputDimensionality=1536.
+-- Gemini gemini-embedding-001 se configura con outputDimensionality=1536.
 CREATE TABLE IF NOT EXISTS document_chunks (
   id          BIGSERIAL PRIMARY KEY,
   meeting_id  BIGINT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
@@ -139,7 +142,7 @@ BEGIN
 END;
 $fn$ LANGUAGE plpgsql IMMUTABLE;
 
--- Nota: si se usa pgvector, se puede migrar embedding a vector(1536) y crear ÃƒÂ­ndices HNSW/IVFFlat.
+-- Nota: si se usa pgvector, se puede migrar embedding a vector(1536) y crear índices HNSW/IVFFlat.
 
 -- Full-text search over chunk content for hybrid retrieval
 ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS search_text TSVECTOR

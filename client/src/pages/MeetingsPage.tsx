@@ -111,6 +111,7 @@ export function MeetingsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-semibold text-slate-900 dark:text-slate-100">{m.title}</h3>
                           <span className={cn('badge', statusTone(m.status))}>{statusLabel(m.status)}</span>
+                          {(m.modules || []).map((mod) => <span key={mod} className="badge badge-blue">{mod}</span>)}
                           {(m.tags || []).map((t) => <span key={t} className="badge">{t}</span>)}
                         </div>
                         <div className="flex items-center gap-3 mt-2 text-xs text-slate-500 dark:text-slate-400 flex-wrap">

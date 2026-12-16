@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Send, Loader2, BookMarked, Clock, AlertCircle, Sparkles, Copy, Check, Trash2 } from 'lucide-react';
+import { Send, Loader2, BookMarked, Clock, AlertCircle, Copy, Check, Trash2 } from 'lucide-react';
 import { api, type ChatSource } from '../lib/api';
 import { cn } from '../lib/utils';
 
@@ -11,12 +11,6 @@ interface Message {
   sources?: ChatSource[];
   error?: boolean;
 }
-
-const starterPrompts = [
-  '¿Cómo se resuelve un error de sincronización de stock entre ERP y e-commerce?',
-  'Un pedido quedó en estado pendiente y no bajó al ERP, ¿qué reviso?',
-  '¿Qué pasos seguir cuando falla la autenticación de la API de integración?',
-];
 
 function CodeBlock({ children, className }: { children?: ReactNode; className?: string }) {
   const [copied, setCopied] = useState(false);
@@ -52,7 +46,7 @@ export function ChatPage() {
     id: 'welcome',
     role: 'assistant',
     content:
-      'Hola. Soy el asistente de **SoporteKB**.\n\nPegá el detalle de un ticket o hacé una pregunta técnica y voy a buscar en las reuniones procesadas para responder con **diagnóstico, pasos y fuentes** (reunión y minuto exacto). Si no encuentro evidencia en la base, te lo voy a indicar.',
+      'Hola. Soy el asistente de **PistasL3**.\n\nPegá el detalle de un ticket o hacé una pregunta técnica y voy a buscar en las reuniones procesadas para responder con **diagnóstico, pasos y fuentes** (reunión y minuto exacto). Si no encuentro evidencia en la base, te lo voy a indicar.',
   };
   const [messages, setMessages] = useState<Message[]>([welcome]);
   const [input, setInput] = useState('');
@@ -127,26 +121,6 @@ export function ChatPage() {
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
         <div className="max-w-4xl mx-auto space-y-5">
-          {messages.length === 1 && (
-            <div className="mb-2">
-              <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-3">
-                <Sparkles size={15} />
-                <span>Ejemplos para empezar</span>
-              </div>
-              <div className="grid gap-2 md:grid-cols-3">
-                {starterPrompts.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => void send(p)}
-                    className="text-left text-sm p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors text-slate-700 dark:text-slate-300"
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {messages.map((m) => (
             <div key={m.id} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
               <div

@@ -13,14 +13,14 @@ const navItems = [
 export function Layout() {
   const location = useLocation();
   const [dark, setDark] = useState(() => {
-    const saved = localStorage.getItem('soportekb-theme');
+    const saved = localStorage.getItem('pistasl3-theme');
     if (saved) return saved === 'dark';
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('soportekb-theme', dark ? 'dark' : 'light');
+    localStorage.setItem('pistasl3-theme', dark ? 'dark' : 'light');
   }, [dark]);
 
   const current = navItems.find((n) => location.pathname.startsWith(n.to));
@@ -36,8 +36,8 @@ export function Layout() {
                 <Database size={18} />
               </div>
               <div>
-                <div className="font-semibold leading-tight">SoporteKB</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Base de conocimiento L3</div>
+                <div className="font-semibold leading-tight">PistasL3</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Memoria técnica de reuniones</div>
               </div>
             </div>
           </div>
@@ -84,14 +84,11 @@ export function Layout() {
           <header className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 backdrop-blur px-6 flex items-center justify-between sticky top-0 z-10">
             <div>
               <h1 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {current?.label || 'SoporteKB'}
+                {current?.label || 'PistasL3'}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {current?.description || 'Base de conocimiento inteligente'}
               </p>
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              ERP ↔ E-commerce · Soporte L3
             </div>
           </header>
 
