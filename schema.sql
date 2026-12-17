@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS meetings (
   original_filename TEXT,
   file_path       TEXT,
   mime_type       TEXT,
+  queries_filename TEXT,
+  queries_file_path TEXT,
   status          TEXT NOT NULL DEFAULT 'pending'
                   CHECK (status IN ('pending', 'processing', 'completed', 'error', 'failed')),
   summary         TEXT,
@@ -38,6 +40,8 @@ CREATE TABLE IF NOT EXISTS meetings (
 -- Idempotent upgrades for existing DBs
 ALTER TABLE meetings ADD COLUMN IF NOT EXISTS modules TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE meetings ADD COLUMN IF NOT EXISTS notes TEXT;
+ALTER TABLE meetings ADD COLUMN IF NOT EXISTS queries_filename TEXT;
+ALTER TABLE meetings ADD COLUMN IF NOT EXISTS queries_file_path TEXT;
 ALTER TABLE meetings DROP CONSTRAINT IF EXISTS meetings_status_check;
 ALTER TABLE meetings ADD CONSTRAINT meetings_status_check
   CHECK (status IN ('pending', 'processing', 'completed', 'error', 'failed'));

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { RefreshCw, Trash2, Loader2, ChevronDown, ChevronUp, Clock, FileText, AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
+﻿import { useEffect, useState } from 'react';
+import { RefreshCw, Trash2, Loader2, ChevronDown, ChevronUp, Clock, FileText, AlertCircle, RotateCcw, FileCode2, Download } from 'lucide-react';
 import { api, type Meeting, type Procedure, type GlossaryTerm } from '../lib/api';
 import { cn, formatDate, formatDateTime, formatTimestamp, statusLabel, statusTone } from '../lib/utils';
 
@@ -8,7 +8,7 @@ export function MeetingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
-  const [detail, setDetail] = useState<{ meeting: Meeting; procedures: Procedure[]; glossary_terms: GlossaryTerm[] } | null>(null);
+  const [detail, setDetail] = useState<{ meeting: Meeting; procedures: Procedure[]; glossary_terms: GlossaryTerm[]; queries_content: string | null } | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   async function load() {
@@ -26,7 +26,6 @@ export function MeetingsPage() {
 
   useEffect(() => { void load(); }, []);
 
-  // Poll while there are processing meetings
   useEffect(() => {
     const hasActive = meetings.some((m) => m.status === 'pending' || m.status === 'processing');
     if (!hasActive) return;
@@ -120,6 +119,7 @@ export function MeetingsPage() {
                           {m.procedure_count != null && <span>{m.procedure_count} procedimientos</span>}
                           {m.glossary_count != null && <span>{m.glossary_count} términos</span>}
                           {m.original_filename && <span className="truncate max-w-[260px]">Archivo: {m.original_filename}</span>}
+                          {m.queries_filename && <span className="inline-flex items-center gap-1 truncate max-w-[260px]"><FileCode2 size={12} /> Queries: {m.queries_filename}</span>}
                         </div>
                         {m.summary && (
                           <p className="text-sm text-slate-600 dark:text-slate-300 mt-3 line-clamp-2">{m.summary}</p>
@@ -217,6 +217,26 @@ export function MeetingsPage() {
                           </section>
 
                           <section>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                                <FileCode2 size={13} /> Queries de la reunión
+                              </h4>
+                              {detail.meeting.queries_filename && (
+                                <a href={`/api/meetings/${detail.meeting.id}/queries-file`} className="inline-flex items-center gap-1 text-xs text-brand-600 dark:text-blue-300 hover:underline">
+                                  <Download size={12} /> Descargar {detail.meeting.queries_filename}
+                                </a>
+                              )}
+                            </div>
+                            {detail.queries_content ? (
+                              <pre className="max-h-80 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs font-mono whitespace-pre-wrap text-slate-700 dark:text-slate-300">
+                                {detail.queries_content}
+                              </pre>
+                            ) : (
+                              <p className="text-sm text-slate-500">{detail.meeting.queries_filename ? 'No se pudo leer el archivo de queries.' : 'Sin archivo de queries adjunto.'}</p>
+                            )}
+                          </section>
+
+                          <section>
                             <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-2">
                               <FileText size={13} /> Transcripción completa
                             </h4>
@@ -254,6 +274,3 @@ export function MeetingsPage() {
     </div>
   );
 }
-
-
-

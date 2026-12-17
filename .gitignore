@@ -8,3 +8,5 @@ server/uploads/*
 client/.vite/
 *.log
 .DS_Store
+
+.env.docker

@@ -1,4 +1,4 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -31,6 +31,11 @@ const upload = multer({
   storage,
   limits: { fileSize: env.maxUploadMb * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
+    if (file.fieldname === 'queries_file') {
+      const ok = /\.(sql|txt|md|json|csv)$/i.test(file.originalname);
+      if (!ok) return cb(new Error('Archivo de queries no soportado. Usa .sql, .txt, .md, .json o .csv.'));
+      return cb(null, true);
+    }
     const ok = /^(video|audio)\//.test(file.mimetype) || /\.(mp4|webm|mkv|mov|mp3|wav|m4a)$/i.test(file.originalname);
     if (!ok) return cb(new Error('Tipo de archivo no soportado. Sube video o audio.'));
     cb(null, true);
@@ -42,7 +47,6 @@ function parseList(input: unknown): string[] {
   if (typeof input === 'string') {
     const s = input.trim();
     if (!s) return [];
-    // try JSON array
     if (s.startsWith('[')) {
       try { const arr = JSON.parse(s); if (Array.isArray(arr)) return arr.map((t) => String(t).trim()).filter(Boolean); } catch { /* fallthrough */ }
     }
@@ -51,23 +55,27 @@ function parseList(input: unknown): string[] {
   return [];
 }
 
-// POST /api/meetings  (multipart form: file, title, meeting_date, modules, tags)
-router.post('/', upload.single('file'), async (req, res) => {
+// POST /api/meetings  (multipart form: file, queries_file?, title, meeting_date, modules, tags, notes)
+router.post('/', upload.fields([{ name: 'file', maxCount: 1 }, { name: 'queries_file', maxCount: 1 }]), async (req, res) => {
   try {
-    if (!req.file) {
+    const files = req.files as Record<string, Express.Multer.File[]> | undefined;
+    const file = files?.file?.[0];
+    const queriesFile = files?.queries_file?.[0];
+    if (!file) {
       res.status(400).json({ error: 'Archivo requerido (video o audio).' });
       return;
     }
-    const title = String(req.body.title || '').trim() || path.parse(req.file.originalname).name;
+    const title = String(req.body.title || '').trim() || path.parse(file.originalname).name;
     const meetingDate = req.body.meeting_date ? String(req.body.meeting_date) : null;
     const modules = parseList(req.body.modules);
     const tags = parseList(req.body.tags);
+    const notes = String(req.body.notes || '').trim() || null;
 
     const result = await query(
-      `INSERT INTO meetings (title, meeting_date, modules, tags, original_filename, file_path, mime_type, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'pending')
+      `INSERT INTO meetings (title, meeting_date, modules, tags, notes, original_filename, file_path, mime_type, queries_filename, queries_file_path, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending')
        RETURNING *`,
-      [title, meetingDate || null, modules, tags, req.file.originalname, req.file.path, req.file.mimetype],
+      [title, meetingDate || null, modules, tags, notes, file.originalname, file.path, file.mimetype, queriesFile?.originalname || null, queriesFile?.path || null],
     );
     const meeting = result.rows[0];
     startProcessingInBackground(meeting.id);
@@ -96,7 +104,6 @@ router.get('/', async (_req, res) => {
 });
 
 // GET /api/meetings/meta
-// Módulos y etiquetas disponibles en la base (para sugerencias y filtros).
 router.get('/meta', async (_req, res) => {
   try {
     const [modules, tags] = await Promise.all([getKnownModules(), getKnownTags()]);
@@ -124,14 +131,37 @@ router.get('/:id', async (req, res) => {
       'SELECT * FROM glossary_terms WHERE meeting_id = $1 ORDER BY term ASC',
       [id],
     );
+    let queriesContent: string | null = null;
+    const qPath = meetingRes.rows[0].queries_file_path as string | null;
+    if (qPath) {
+      try { queriesContent = await fsPromises.readFile(qPath, 'utf8'); } catch { queriesContent = null; }
+    }
     res.json({
       meeting: meetingRes.rows[0],
       procedures: proceduresRes.rows,
       glossary_terms: glossaryRes.rows,
+      queries_content: queriesContent,
     });
   } catch (err) {
     console.error('[GET /meetings/:id]', err);
     res.status(500).json({ error: 'Error al obtener la reunión.' });
+  }
+});
+
+// GET /api/meetings/:id/queries-file
+router.get('/:id/queries-file', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const found = await query('SELECT queries_filename, queries_file_path FROM meetings WHERE id = $1', [id]);
+    if (found.rowCount === 0 || !found.rows[0].queries_file_path) {
+      res.status(404).json({ error: 'Archivo de queries no encontrado.' });
+      return;
+    }
+    const { queries_filename, queries_file_path } = found.rows[0] as { queries_filename: string | null; queries_file_path: string };
+    res.download(queries_file_path, queries_filename || 'queries.txt');
+  } catch (err) {
+    console.error('[GET /meetings/:id/queries-file]', err);
+    res.status(500).json({ error: 'Error al descargar el archivo de queries.' });
   }
 });
 
@@ -161,15 +191,15 @@ router.post('/:id/reprocess', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const found = await query('SELECT file_path FROM meetings WHERE id = $1', [id]);
+    const found = await query('SELECT file_path, queries_file_path FROM meetings WHERE id = $1', [id]);
     if (found.rowCount === 0) {
       res.status(404).json({ error: 'Reunión no encontrada.' });
       return;
     }
-    const filePath = found.rows[0].file_path as string | null;
+    const { file_path, queries_file_path } = found.rows[0] as { file_path: string | null; queries_file_path: string | null };
     await query('DELETE FROM meetings WHERE id = $1', [id]);
-    if (filePath) {
-      try { await fsPromises.unlink(filePath); } catch { /* ignore missing file */ }
+    for (const p of [file_path, queries_file_path]) {
+      if (p) { try { await fsPromises.unlink(p); } catch { /* ignore missing file */ } }
     }
     res.json({ ok: true });
   } catch (err) {

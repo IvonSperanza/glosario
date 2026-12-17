@@ -25,6 +25,7 @@ export interface Meeting {
   tags: string[];
   notes: string | null;
   original_filename: string | null;
+  queries_filename: string | null;
   status: MeetingStatus;
   summary: string | null;
   transcript: { start: number; end: number; text: string }[] | null;
@@ -85,7 +86,7 @@ export interface ChatResponse {
 export const api = {
   getMeetings: () => request<{ meetings: Meeting[] }>('/api/meetings'),
   getMeetingMeta: () => request<{ modules: string[]; tags: string[] }>('/api/meetings/meta'),
-  getMeeting: (id: number) => request<{ meeting: Meeting; procedures: Procedure[]; glossary_terms: GlossaryTerm[] }>(`/api/meetings/${id}`),
+  getMeeting: (id: number) => request<{ meeting: Meeting; procedures: Procedure[]; glossary_terms: GlossaryTerm[]; queries_content: string | null }>(`/api/meetings/${id}`),
   uploadMeeting: async (form: FormData) => {
     const res = await fetch(`${API_BASE}/api/meetings`, { method: 'POST', body: form });
     const data = await res.json().catch(() => ({}));

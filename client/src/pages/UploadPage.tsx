@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UploadCloud, FileVideo, Plus, X, Loader2, CheckCircle2, AlertCircle, Layers, Tag, ArrowRight } from 'lucide-react';
+import { UploadCloud, FileVideo, Plus, X, Loader2, CheckCircle2, AlertCircle, Layers, Tag, ArrowRight, FileCode2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
 
@@ -117,6 +117,7 @@ function TagInput({ label, placeholder, values, onChange, suggestions, icon: Ico
 
 export function UploadPage() {
   const [files, setFiles] = useState<File[]>([]);
+  const [queriesFiles, setQueriesFiles] = useState<File[]>([]);
   const [title, setTitle] = useState('');
   const [meetingDate, setMeetingDate] = useState('');
   const [modules, setModules] = useState<string[]>([]);
@@ -132,6 +133,7 @@ export function UploadPage() {
   const [createdMeetingId, setCreatedMeetingId] = useState<number | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const queriesRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -171,13 +173,23 @@ export function UploadPage() {
     setProgress(0);
   }
 
+  function onQueriesFiles(selected: FileList | null) {
+    const incoming = Array.from(selected || []);
+    if (incoming.length === 0) return;
+    setQueriesFiles((prev) => {
+      const key = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
+      const seen = new Set(prev.map(key));
+      return [...prev, ...incoming.filter((f) => { const k = key(f); if (seen.has(k)) return false; seen.add(k); return true; })];
+    });
+  }
+
   function onDrop(e: React.DragEvent) {
     e.preventDefault();
     setDragOver(false);
     onFiles(e.dataTransfer.files);
   }
 
-  function uploadOne(file: File, meetingTitle: string, onProgress: (fraction: number) => void) {
+  function uploadOne(file: File, meetingTitle: string, queriesFile: File | null, onProgress: (fraction: number) => void) {
     const form = new FormData();
     form.append('file', file);
     form.append('title', meetingTitle);
@@ -185,6 +197,7 @@ export function UploadPage() {
     modules.forEach((module) => form.append('modules', module));
     tags.forEach((tag) => form.append('tags', tag));
     if (notes.trim()) form.append('notes', notes.trim());
+    if (queriesFile) form.append('queries_file', queriesFile);
 
     return new Promise<{ meeting: { id: number; title: string } }>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -221,8 +234,10 @@ export function UploadPage() {
       const created: { id: number; title: string }[] = [];
       let completed = 0;
 
-      for (const file of files) {
-        const result = await uploadOne(file, title.trim() || file.name, (fraction) => {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const qFile = queriesFiles[i] || (files.length === 1 ? queriesFiles[0] : null) || null;
+        const result = await uploadOne(file, title.trim() || file.name, qFile, (fraction) => {
           setProgress(Math.round(((completed + fraction) / total) * 100));
         });
         created.push(result.meeting);
@@ -238,14 +253,15 @@ export function UploadPage() {
           : `${total} reuniones subidas (IDs #${created.map((m) => m.id).join(', #')}). El procesamiento comenzó en segundo plano.`,
       );
       setFiles([]);
+      setQueriesFiles([]);
       setTitle('');
       setMeetingDate('');
       setModules([]);
       setTags([]);
       setNotes('');
       if (inputRef.current) inputRef.current.value = '';
+      if (queriesRef.current) queriesRef.current.value = '';
 
-      // Los valores recién usados ya están en la DB y pueden sugerirse.
       setKnownModules((prev) => Array.from(new Set([...prev, ...modules])).sort());
       setKnownTags((prev) => Array.from(new Set([...prev, ...tags])).sort());
     } catch (err) {
@@ -386,6 +402,30 @@ export function UploadPage() {
                 className="input mt-1.5 min-h-[80px]"
               />
             </label>
+
+            <div>
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Archivo de queries (opcional)</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Adjuntá el .sql/.txt/.json con las consultas usadas en la reunión.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input
+                  ref={queriesRef}
+                  type="file"
+                  multiple
+                  accept=".sql,.txt,.md,.json,.csv,text/plain,application/sql,application/json"
+                  className="hidden"
+                  onChange={(e) => { onQueriesFiles(e.target.files); e.target.value = ''; }}
+                />
+                <button type="button" onClick={() => queriesRef.current?.click()} className="btn-secondary text-xs">
+                  <FileCode2 size={14} /> Adjuntar queries
+                </button>
+                {queriesFiles.map((f, idx) => (
+                  <span key={`${f.name}-${idx}`} className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-1 text-xs text-slate-700 dark:text-slate-300">
+                    {f.name}
+                    <button type="button" onClick={() => setQueriesFiles((prev) => prev.filter((_, i) => i !== idx))} className="hover:text-rose-600"><X size={12} /></button>
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
 
           {(uploading || stage === 'done' || stage === 'error') && (
